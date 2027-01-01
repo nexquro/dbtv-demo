@@ -3,7 +3,7 @@ name: Deploy the Jaffle Shop demo
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/pages.yml]
+    paths: [dbtv-release.json]
   workflow_dispatch:
 
 permissions: {}
@@ -19,11 +19,34 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
+    defaults:
+      run:
+        working-directory: dbtv
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
+      - name: Verify the published release and its exact commit
+        id: release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(jq -er '.tag' dbtv-release.json)
+          commit=$(jq -er '.commit' dbtv-release.json)
+          [[ "$tag" =~ ^v[0-9]+[.][0-9]+[.][0-9]+([.]post[0-9]+)?$ ]]
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]]
+          gh api "repos/dingo4dev/dbtv/releases/tags/$tag" |
+            jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false and .prerelease == false'
+          [[ "$(gh api "repos/dingo4dev/dbtv/commits/$tag" --jq .sha)" == "$commit" ]]
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+          echo "Building [dbtv $tag](https://github.com/dingo4dev/dbtv/releases/tag/$tag) at $commit" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
           repository: dingo4dev/dbtv
-          ref: b768e309989dac37687a0a3661ffa01b1fc35b26 # v1.0.1.post1
+          ref: ${{ steps.release.outputs.commit }}
+          path: dbtv
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -35,7 +58,7 @@ jobs:
       - run: npx astryx doctor --built build/pages
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
-          path: build/pages
+          path: dbtv/build/pages
 
   deploy:
     needs: build

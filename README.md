@@ -8,6 +8,6 @@ Visit [dbtv](https://github.com/dingo4dev/dbtv) for installation instructions, s
 
 ## Updating the demo
 
-The [Pages workflow](.github/workflows/pages.yml) builds a single HTML file from a pinned dbtv release and its public Jaffle Shop sample. It needs no warehouse credentials.
+When a new stable [dbtv release](https://github.com/dingo4dev/dbtv/releases) is published, dbtv updates [the release tag and commit](dbtv-release.json) here. This includes documentation post-releases. Drafts, prereleases and older versions leave the demo unchanged.
 
-To update the demo, change the checkout `ref` and version comment to match a verified [dbtv release](https://github.com/dingo4dev/dbtv/releases). Pushing the workflow change to `main` runs the tests, builds the sample and deploys it. Use [Run workflow](https://github.com/nexquro/dbtv-demo/actions/workflows/pages.yml) to redeploy the same version.
+The [Pages workflow](.github/workflows/pages.yml) checks the tag against the published release, runs the tests and builds one HTML file with the public Jaffle Shop sample. The previous demo stays live if a check fails. See [deployment runs](https://github.com/nexquro/dbtv-demo/actions/workflows/pages.yml) for the deployed version and use **Run workflow** to retry the current pin.
